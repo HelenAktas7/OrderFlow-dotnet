@@ -1,0 +1,52 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: orderflow_mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD gerekli}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    networks:
+      - orderflow-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: orderflow_redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - orderflow-net
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: orderflow_rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: "orderflow"
+      RABBITMQ_DEFAULT_PASS: "OrderFlow@2026!"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - orderflow-net
+
+networks:
+  orderflow-net:
+    name: orderflow-net
+    driver: bridge
+
+volumes:
+  mssql_data:
+    name: orderflow_mssql_data
+  redis_data:
+    name: orderflow_redis_data
+  rabbitmq_data:
+    name: orderflow_rabbitmq_data
