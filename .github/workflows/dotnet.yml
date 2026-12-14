@@ -1,0 +1,27 @@
+name: .NET CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kaynak kodu al
+        uses: actions/checkout@v4
+
+      - name: .NET 10 kur
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Bağımlılıkları geri yükle
+        run: dotnet restore ./Orderflow.slnx
+
+      - name: Derle
+        run: dotnet build ./Orderflow.slnx --no-restore
+
+      - name: Testleri çalıştır
+        run: dotnet test ./Orderflow.slnx --no-build --verbosity normal
