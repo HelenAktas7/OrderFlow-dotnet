@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetProductByIdQuery, ProductDto>, GetProductByIdQueryHandler>();
 
         services.AddScoped<ICommandHandler<CreateOrderCommand, OrderDetailDto>, CreateOrderCommandHandler>();
+        services.AddScoped<ICommandHandler<UpdateOrderStatusCommand, OrderDetailDto>, UpdateOrderStatusCommandHandler>();
         services.AddScoped<IQueryHandler<GetOrderByIdQuery, OrderDetailDto>, GetOrderByIdQueryHandler>();
         services.AddScoped<IQueryHandler<GetOrdersQuery, PagedResult<OrderSummaryDto>>,GetOrdersQueryHandler>();
         services.AddScoped<IQueryHandler<GetSalesSummaryQuery, SalesSummaryDto>, GetSalesSummaryQueryHandler>();

@@ -91,4 +91,28 @@ public sealed class Order : BaseEntity
         Status = OrderStatus.Cancelled;
         Touch();
     }
+
+    public void UpdateFulfillmentStatus(OrderStatus nextStatus)
+    {
+        if (Status == nextStatus)
+            return;
+
+        var isAllowed = (Status, nextStatus) switch
+        {
+            (OrderStatus.Confirmed, OrderStatus.Preparing or OrderStatus.Shipped or OrderStatus.Delivered or OrderStatus.Cancelled) => true,
+            (OrderStatus.Preparing, OrderStatus.Shipped or OrderStatus.Delivered or OrderStatus.Cancelled) => true,
+            (OrderStatus.Shipped, OrderStatus.Delivered) => true,
+            _ => false
+        };
+
+        if (!isAllowed)
+        {
+            throw new DomainException(
+                "INVALID_STATUS_TRANSITION",
+                $"Sipariş durumu '{Status}' aşamasından '{nextStatus}' aşamasına geçirilemez.");
+        }
+
+        Status = nextStatus;
+        Touch();
+    }
 }

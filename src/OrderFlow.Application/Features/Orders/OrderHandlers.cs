@@ -5,6 +5,7 @@ using FluentValidation;
 using OrderFlow.Application.Abstractions;
 using OrderFlow.Application.DTOs;
 using OrderFlow.Domain.Entities;
+using OrderFlow.Domain.Enums;
 using OrderFlow.Domain.Exceptions;
 using System.Linq;
 namespace OrderFlow.Application.Features.Orders;
@@ -280,5 +281,61 @@ public sealed class GetSalesSummaryQueryHandler : IQueryHandler<GetSalesSummaryQ
         CancellationToken cancellationToken = default)
     {
         return _readService.GetSalesSummaryAsync(cancellationToken);
+    }
+}
+
+public sealed record UpdateOrderStatusCommand(Guid OrderId, OrderStatus Status);
+
+public sealed class UpdateOrderStatusCommandHandler
+    : ICommandHandler<UpdateOrderStatusCommand, OrderDetailDto>
+{
+    private readonly IOrderRepository _orders;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public UpdateOrderStatusCommandHandler(
+        IOrderRepository orders,
+        IUnitOfWork unitOfWork)
+    {
+        _orders = orders;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<OrderDetailDto> HandleAsync(
+        UpdateOrderStatusCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _orders.GetByIdWithItemsAsync(command.OrderId, cancellationToken)
+            ?? throw new DomainException("ORDER_NOT_FOUND", "Sipariş bulunamadı.");
+
+        order.UpdateFulfillmentStatus(command.Status);
+
+        var outboxPayload = JsonSerializer.Serialize(new
+        {
+            OrderId = order.Id,
+            order.UserId,
+            NewStatus = order.Status.ToString(),
+            ChangedAtUtc = DateTime.UtcNow
+        });
+
+        await _orders.AddOutboxMessageAsync(
+            new OutboxMessage("OrderStatusChanged", outboxPayload),
+            cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return new OrderDetailDto(
+            order.Id,
+            order.UserId,
+            order.Status.ToString(),
+            order.PaymentStatus.ToString(),
+            order.PaymentReference,
+            order.TotalAmount,
+            order.CreatedAtUtc,
+            order.Items.Select(i => new OrderItemDto(
+                i.ProductId,
+                i.ProductName,
+                i.UnitPrice,
+                i.Quantity,
+                i.LineTotal)).ToList());
     }
 }

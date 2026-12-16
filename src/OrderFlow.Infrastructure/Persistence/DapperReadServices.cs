@@ -179,9 +179,9 @@ public async Task<PagedResult<OrderSummaryDto>> GetOrdersAsync(
         const string sql = """
             SELECT
                 COUNT(*) AS TotalOrders,
-                COALESCE(SUM(CASE WHEN Status = 'Confirmed' THEN 1 ELSE 0 END), 0) AS ConfirmedOrders,
-                CAST(COALESCE(SUM(CASE WHEN Status = 'Confirmed' THEN TotalAmount ELSE 0 END), 0) AS DECIMAL(18, 2)) AS TotalRevenue,
-                CAST(COALESCE(AVG(CASE WHEN Status = 'Confirmed' THEN TotalAmount END), 0) AS DECIMAL(18, 2)) AS AverageOrderValue
+                COALESCE(SUM(CASE WHEN Status IN ('Confirmed', 'Preparing', 'Shipped', 'Delivered') THEN 1 ELSE 0 END), 0) AS ConfirmedOrders,
+                CAST(COALESCE(SUM(CASE WHEN Status IN ('Confirmed', 'Preparing', 'Shipped', 'Delivered') THEN TotalAmount ELSE 0 END), 0) AS DECIMAL(18, 2)) AS TotalRevenue,
+                CAST(COALESCE(AVG(CASE WHEN Status IN ('Confirmed', 'Preparing', 'Shipped', 'Delivered') THEN TotalAmount END), 0) AS DECIMAL(18, 2)) AS AverageOrderValue
             FROM Orders;
             """;
 
